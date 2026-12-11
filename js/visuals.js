@@ -80,6 +80,7 @@ class VisualsEngine {
     this.amuletTargetSway = 0;
   }
 
+  /** Bind canvas context, attach viewport/mouse listeners, initialize scene entities, and start the render loop. */
   init(canvasElement) {
     this.canvas = canvasElement;
     this.ctx = this.canvas.getContext('2d');
@@ -100,6 +101,7 @@ class VisualsEngine {
     this.startLoop();
   }
 
+  /** Sync canvas drawing dimensions with current browser viewport size. */
   handleResize() {
     this.w = window.innerWidth;
     this.h = window.innerHeight;
@@ -109,14 +111,17 @@ class VisualsEngine {
     }
   }
 
+  /** Switch active visual scene between `'driver'` and `'saloon'`. */
   setMode(mode) {
     this.activeMode = mode;
   }
 
+  /** Inform animation subsystems whether music playback is actively running. */
   setPlayState(playing) {
     this.isPlaying = playing;
   }
 
+  /** Enable or disable monsoon rain streaks, lightning flashes, and windshield wipers. */
   toggleRain(active) {
     this.isRainActive = active;
     this.isWiperActive = active;
@@ -127,6 +132,7 @@ class VisualsEngine {
     }
   }
 
+  /** Toggle windshield wiper sweep animation while rain mode is active. */
   toggleWipers(active) {
     if (!this.isRainActive) {
       this.isWiperActive = false;
@@ -136,10 +142,12 @@ class VisualsEngine {
     this.isWiperActive = active;
   }
 
+  /** Toggle the saloon ceiling fan motor power (spools speed smoothly up or down). */
   toggleFan(active) {
     this.isFanActive = active;
   }
 
+  /** Emit a burst of barber water mist spray particles from the spritzer nozzle position. */
   triggerMist() {
     const origin = this.mistOrigin || { x: this.w * 0.35, y: this.h * 0.50 };
     for (let i = 0; i < 45; i++) {
@@ -160,11 +168,13 @@ class VisualsEngine {
    * REAL-TIME TIME OF DAY & INTERSTATE HIGHWAY LOCATION SYNC
    * ============================================================ */
 
+  /** Override the real-time clock period (`'day' | 'sunset' | 'night' | 'dawn'`, or `null` for auto sync). */
   setTimeOverride(override) {
     // null or 'day', 'sunset', 'night', 'dawn'
     this.timeOverride = override;
   }
 
+  /** Compute active sky period, formatted clock string, and highway lighting label. */
   getTimeOfDay() {
     if (this.timeOverride) {
       let label = 'Night Mode (Headlights)';
@@ -206,6 +216,7 @@ class VisualsEngine {
     return { period, timeStr, label, isManual: false };
   }
 
+  /** Map the active time-of-day hour onto one of the 13 NH-48 interstate route checkpoints. */
   getCurrentLocation() {
     const t = this.getTimeOfDay();
     const now = new Date();
@@ -221,6 +232,7 @@ class VisualsEngine {
    * BUS DRIVER MODE GRAPHICS ENGINE
    * ============================================================ */
 
+  /** Populate twinkling night-sky star coordinates across the upper sky region. */
   initStars() {
     this.stars = [];
     for (let i = 0; i < 90; i++) {
@@ -234,6 +246,7 @@ class VisualsEngine {
     }
   }
 
+  /** Initialize drifting daylight cumulus clouds and monsoon storm cloud layers. */
   initClouds() {
     this.dayClouds = [
       { x: this.w * 0.1, y: this.h * 0.20, w: 160, h: 48, speed: 0.14 },
@@ -251,6 +264,7 @@ class VisualsEngine {
     ];
   }
 
+  /** Seed 3D-projected highway entities: milestones, oncoming headlights, poles, trees, and horizon lights. */
   initRoadEntities() {
     const loc = this.getCurrentLocation();
     this.milestones = [
@@ -309,6 +323,7 @@ class VisualsEngine {
     }
   }
 
+  /** Seed floating indoor dust motes and mug steam arrays for Deluxe Saloon mode. */
   initSaloonAtmosphere() {
     this.saloonDustMotes = [];
     for (let i = 0; i < 30; i++) {
@@ -325,6 +340,7 @@ class VisualsEngine {
     this.mugSteam = [];
   }
 
+  /** Pre-allocate diagonal raindrop particles and clear windshield droplet state. */
   initRain() {
     this.rainDrops = [];
     this.windshieldDrops = [];
@@ -339,6 +355,7 @@ class VisualsEngine {
     }
   }
 
+  /** Render one frame of the 3D perspective NH-48 highway cabin scene with delta-time scaling. */
   renderBusMode(dtScale = 1.0) {
     const ctx = this.ctx;
     const w = this.w;
@@ -1222,6 +1239,7 @@ class VisualsEngine {
     this.renderNimbuMirchi(w * 0.22, h * 0.12);
   }
 
+  /** Draw subtle diagonal bus windshield glare, wiper sweep arcs, and dashboard light reflection. */
   renderWindshieldGlass(w, h) {
     const ctx = this.ctx;
     ctx.save();
@@ -1260,6 +1278,7 @@ class VisualsEngine {
     ctx.restore();
   }
 
+  /** Draw the swaying hanging lemon-chilli (Nimbu-Mirchi) cabin amulet synced to mouse position. */
   renderNimbuMirchi(rootX, rootY) {
     const ctx = this.ctx;
     this.amuletSway += (this.amuletTargetSway - this.amuletSway) * 0.06;
@@ -1313,6 +1332,7 @@ class VisualsEngine {
    * 4. Framed mirror, 1994 calendar, shelf with shaving mug & radio
    * ============================================================ */
 
+  /** Render one frame of the Deluxe Saloon interior scene with barber animation, mirror, and patrons. */
   renderSaloonMode(dtScale = 1.0) {
     const ctx = this.ctx;
     const w = this.w;
@@ -2170,6 +2190,7 @@ class VisualsEngine {
     }
   }
 
+  /** Draw the rotating red-white-blue glass barber pole cylinder with specular shine. */
   renderBarberPole(x, y, width, height) {
     const ctx = this.ctx;
     this.poleRotation = (this.poleRotation + 1.8) % 60;
@@ -2222,6 +2243,7 @@ class VisualsEngine {
     ctx.restore();
   }
 
+  /** Draw the 3D-foreshortened rotating 3-blade vintage ceiling fan and its wall shadow. */
   renderCeilingFan(centerX, centerY) {
     const ctx = this.ctx;
     ctx.save();
@@ -2315,6 +2337,7 @@ class VisualsEngine {
    * MASTER RENDER LOOP (WITH DELTA-TIME SMOOTHING FOR BUTTER-SMOOTH TRAVEL)
    * ============================================================ */
 
+  /** Start the 60 FPS `requestAnimationFrame` loop with clamped delta-time smoothing. */
   startLoop() {
     let lastTime = performance.now();
     const loop = (currentTime) => {
@@ -2335,6 +2358,7 @@ class VisualsEngine {
     this.animId = requestAnimationFrame(loop);
   }
 
+  /** Cancel the active `requestAnimationFrame` render loop. */
   stopLoop() {
     if (this.animId) {
       cancelAnimationFrame(this.animId);

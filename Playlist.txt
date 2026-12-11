@@ -41,13 +41,21 @@
 /* ============================================================================== */
 
 ```javascript:server.js
+/**
+ * Safar & Saloon - Zero-Dependency Static & Audio Range Streaming Server
+ * Serves application assets, provides health check endpoints (`/api/health`, `/health`),
+ * enforces directory-traversal protection, and supports RFC 7233 byte-range audio requests.
+ */
+
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
+/** Server listening port (defaults to 3000 when PORT env var is unset) */
 const PORT = parseInt(process.env.PORT, 10) || 3000;
 const ROOT = __dirname;
 
+/** Supported static asset MIME content types */
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -118,10 +126,12 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // Default root path to index.html
   if (parsedUrl === '/' || parsedUrl === '') {
     parsedUrl = '/index.html';
   }
 
+  // Resolve relative path safely inside ROOT to block traversal attempts
   const relativePath = path.normalize(parsedUrl).replace(/^[\\\/]+/, '');
   const filePath = path.join(ROOT, relativePath);
 
@@ -227,11 +237,15 @@ const server = http.createServer((req, res) => {
   });
 });
 
+/**
+ * Start HTTP server only when executed directly (skipped during unit test imports)
+ */
 if (require.main === module) {
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`Safar & Saloon is live at: http://localhost:${PORT}`);
   });
 
+  // Graceful shutdown handlers for container/process signals
   process.on('SIGTERM', () => {
     server.close(() => process.exit(0));
   });
@@ -3952,6 +3966,7 @@ class MusicPlayer {
     this._pendingPlay = false;
   }
 
+  /** Initialize saved preferences, select initial station/track, and load the YouTube IFrame API. */
   init() {
     // Restore saved settings
     const savedMode = localStorage.getItem('safar_saloon_mode');
@@ -3973,6 +3988,7 @@ class MusicPlayer {
     this.loadYouTubeIframeAPI();
   }
 
+  /** Dynamically inject the YouTube IFrame API script if not already loaded. */
   loadYouTubeIframeAPI() {
     if (window.YT && window.YT.Player) {
       this.onYouTubeIframeAPIReady();
@@ -3988,6 +4004,7 @@ class MusicPlayer {
     };
   }
 
+  /** Instantiate the hidden YouTube player bound to `#youtubeBridge`. */
   onYouTubeIframeAPIReady() {
     this.ytPlayer = new window.YT.Player('youtubeBridge', {
       height: '200',
@@ -4011,6 +4028,7 @@ class MusicPlayer {
     });
   }
 
+  /** Mark player ready, apply initial volume, and flush any queued play request. */
   onPlayerReady(event) {
     this.isReady = true;
     this.setVolume(this.volume);
@@ -4021,6 +4039,7 @@ class MusicPlayer {
     }
   }
 
+  /** Sync internal playback state, visual canvas animation, and repeat/next behavior on YT events. */
   onPlayerStateChange(event) {
     // YT.PlayerState: -1: unstarted, 0: ended, 1: playing, 2: paused, 3: buffering, 5: cued
     if (event.data === window.YT.PlayerState.PLAYING) {
@@ -4046,6 +4065,7 @@ class MusicPlayer {
     }
   }
 
+  /** Handle YouTube playback errors with a 3-error circuit breaker to prevent infinite skipping. */
   onPlayerError(event) {
     console.warn("YouTube player encountered error:", event.data);
     this.consecutiveErrors = (this.consecutiveErrors || 0) + 1;
@@ -4079,6 +4099,7 @@ class MusicPlayer {
    * PLAYBACK CONTROLS
    * ============================================================ */
 
+  /** Start or queue playback of the active track. */
   play() {
     if (!this.isReady || !this.ytPlayer) {
       this._pendingPlay = true;
@@ -4092,6 +4113,7 @@ class MusicPlayer {
     }
   }
 
+  /** Pause playback on the active YouTube player. */
   pause() {
     if (!this.isReady || !this.ytPlayer) return;
     try {
@@ -4101,6 +4123,7 @@ class MusicPlayer {
     }
   }
 
+  /** Toggle between playing and paused states. */
   togglePlay() {
     if (this.isPlaying) {
       this.pause();
@@ -4109,6 +4132,7 @@ class MusicPlayer {
     }
   }
 
+  /** Advance to the next track sequentially or at random when shuffle is enabled. */
   nextTrack(autoPlay = this.isPlaying) {
     const station = this.getActiveStation();
     if (!station || !station.tracks.length) return;
@@ -4125,6 +4149,7 @@ class MusicPlayer {
     this.loadCurrentTrack(autoPlay);
   }
 
+  /** Restart the current track if >3s elapsed, otherwise step to the previous track. */
   prevTrack(autoPlay = this.isPlaying) {
     const station = this.getActiveStation();
     if (!station || !station.tracks.length) return;
@@ -4139,6 +4164,7 @@ class MusicPlayer {
     this.loadCurrentTrack(autoPlay);
   }
 
+  /** Load or cue the currently indexed track in YouTube and emit `trackChange`. */
   loadCurrentTrack(autoPlay = true) {
     const station = this.getActiveStation();
     this.currentTrack = station.tracks[this.currentTrackIndex];
@@ -4153,6 +4179,7 @@ class MusicPlayer {
     this.notify('trackChange', this.currentTrack);
   }
 
+  /** Jump directly to a specific station and track index and start playback. */
   playSpecificTrack(stationId, trackIndex) {
     this.currentStationId = stationId;
     this.currentTrackIndex = trackIndex;
@@ -4160,6 +4187,7 @@ class MusicPlayer {
     this.notify('stationChange', this.getActiveStation());
   }
 
+  /** Switch the active radio station and reset playback to its first track. */
   setStation(stationId) {
     if (this.currentStationId === stationId) return;
     this.currentStationId = stationId;
@@ -4168,6 +4196,7 @@ class MusicPlayer {
     this.notify('stationChange', this.getActiveStation());
   }
 
+  /** Switch radio mode ('driver' | 'saloon'), persist preference, and load its first station. */
   setMode(mode) {
     if (this.currentMode === mode) return;
     this.currentMode = mode;
@@ -4180,6 +4209,7 @@ class MusicPlayer {
     this.notify('stationChange', this.getActiveStation());
   }
 
+  /** Seek playback position to the specified timestamp in seconds. */
   seekTo(seconds) {
     if (!this.isReady || !this.ytPlayer) return;
     try {
@@ -4187,6 +4217,7 @@ class MusicPlayer {
     } catch (e) {}
   }
 
+  /** Seek playback position by percentage (0-100) of total track duration. */
   seekToPercent(percent) {
     const duration = this.getDuration();
     if (duration > 0) {
@@ -4194,6 +4225,7 @@ class MusicPlayer {
     }
   }
 
+  /** Clamp, persist, and apply master playback volume (0-100). */
   setVolume(vol, unmuteIfMuted = false) {
     this.volume = Math.max(0, Math.min(100, vol));
     if (unmuteIfMuted && this.isMuted && this.volume > 0) {
@@ -4248,6 +4280,7 @@ class MusicPlayer {
     }, durationSeconds * 1000);
   }
 
+  /** Toggle mute state across both YouTube player and Web Audio SFX engine. */
   toggleMute() {
     this.isMuted = !this.isMuted;
     if (this.isReady && this.ytPlayer) {
@@ -4260,16 +4293,19 @@ class MusicPlayer {
     return this.isMuted;
   }
 
+  /** Toggle shuffle mode and return the updated boolean state. */
   toggleShuffle() {
     this.isShuffle = !this.isShuffle;
     return this.isShuffle;
   }
 
+  /** Toggle single-track repeat mode and return the updated boolean state. */
   toggleRepeat() {
     this.isRepeat = !this.isRepeat;
     return this.isRepeat;
   }
 
+  /** Extract an 11-character YouTube video ID from a URL or raw ID string. */
   extractYouTubeId(urlOrId) {
     if (!urlOrId || typeof urlOrId !== 'string') return null;
     const trimmed = urlOrId.trim();
@@ -4307,6 +4343,7 @@ class MusicPlayer {
    * SLEEP TIMER
    * ============================================================ */
 
+  /** Configure or cancel the fade-out sleep timer in minutes. */
   setSleepTimer(minutes) {
     if (this.sleepTimerId) {
       clearInterval(this.sleepTimerId);
@@ -4346,6 +4383,7 @@ class MusicPlayer {
    * PROGRESS TRACKING & HELPERS
    * ============================================================ */
 
+  /** Poll current playback timestamp every 400ms and emit `progress` updates. */
   startProgressTracking() {
     this.stopProgressTracking();
     this.progressTimer = setInterval(() => {
@@ -4364,6 +4402,7 @@ class MusicPlayer {
     }, 400);
   }
 
+  /** Clear the active progress polling interval. */
   stopProgressTracking() {
     if (this.progressTimer) {
       clearInterval(this.progressTimer);
@@ -4371,6 +4410,7 @@ class MusicPlayer {
     }
   }
 
+  /** Return current elapsed track playback time in seconds. */
   getCurrentTime() {
     try {
       return this.ytPlayer ? this.ytPlayer.getCurrentTime() || 0 : 0;
@@ -4379,6 +4419,7 @@ class MusicPlayer {
     }
   }
 
+  /** Return total duration of the active track in seconds. */
   getDuration() {
     try {
       return this.ytPlayer ? this.ytPlayer.getDuration() || 0 : 0;
@@ -4387,6 +4428,7 @@ class MusicPlayer {
     }
   }
 
+  /** Format seconds into `m:ss` display string. */
   formatTime(seconds) {
     const s = Math.floor(seconds || 0);
     const m = Math.floor(s / 60);
@@ -4394,6 +4436,7 @@ class MusicPlayer {
     return `${m}:${remS < 10 ? '0' : ''}${remS}`;
   }
 
+  /** Return the currently selected station object for the active mode. */
   getActiveStation() {
     const stations = window.playlistData[this.currentMode].stations;
     return stations.find(s => s.id === this.currentStationId) || stations[0];
@@ -4406,6 +4449,7 @@ class MusicPlayer {
     }
   }
 
+  /** Emit an event payload to all registered listeners for that event name. */
   notify(event, data) {
     if (this.listeners[event]) {
       this.listeners[event].forEach(cb => cb(data));
@@ -4457,6 +4501,7 @@ class AudioEngine {
     };
   }
 
+  /** Lazily initialize or resume the shared Web Audio API context and master gain node. */
   init() {
     if (!this.ctx) {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -4470,6 +4515,7 @@ class AudioEngine {
     }
   }
 
+  /** Mute or unmute all procedurally generated sound effects and ambient loops. */
   setMute(muted) {
     this.isMuted = muted;
     if (this.masterGain) {
@@ -4790,6 +4836,7 @@ class AudioEngine {
     return this.playSingleHighwayHorn();
   }
 
+  /** Synthesize a single pneumatic highway air horn chord using Web Audio oscillators. */
   playSingleHighwayHorn() {
     this.init();
     if (this.isMuted) return null;
@@ -4822,6 +4869,7 @@ class AudioEngine {
   }
 
   // Single Quick "Peep" Horn (Overtaking horn)
+  /** Trigger a short acoustic dual-disc overtaking horn peep. */
   playSingleHorn() {
     this.init();
     if (this.isMuted) return;
@@ -4847,6 +4895,7 @@ class AudioEngine {
   }
 
   // Wiper rubber sweep on wet windshield (Soft and realistic)
+  /** Play a soft wet windshield wiper sweep sound synced with rain mode. */
   playWiperSweep() {
     this.init();
     if (this.isMuted) return;
@@ -4948,6 +4997,7 @@ class AudioEngine {
   }
 
   // Highway Rain Ambient (Slow, gentle, atmospheric monsoon patter)
+  /** Start or stop the continuous highway monsoon rain ambient noise loop. */
   toggleRainAmbient(enable) {
     this.init();
     if (this.ambients.rain) {
@@ -5044,6 +5094,7 @@ class AudioEngine {
   }
 
   // Water Spray Spritzer ("Tssssssss-tssss")
+  /** Trigger dual-burst barber water spritzer mist sound effect. */
   playSprayBottle() {
     this.init();
     if (this.isMuted) return;
@@ -5142,6 +5193,7 @@ class AudioEngine {
   }
 
   // Vintage Usha Ceiling Fan Drone
+  /** Start or stop the vintage 50Hz AC ceiling fan whoosh and motor hum loop. */
   toggleFanAmbient(enable) {
     this.init();
     if (this.ambients.fan) {
@@ -5196,6 +5248,7 @@ class AudioEngine {
    * ============================================================ */
 
   // Radio Station Tuning Static (Crackle & hiss when station switches)
+  /** Play brief bandpass radio static crackle when tuning between stations. */
   playRadioTuning() {
     this.init();
     if (this.isMuted) return;
@@ -5224,6 +5277,7 @@ class AudioEngine {
   }
 
   // Tactile Toggle Switch Click (Mode flip)
+  /** Play a mode-specific mechanical transition sound ('driver' ignition vs 'saloon' pump). */
   playModeSwitchSound(toMode = 'driver') {
     this.init();
     if (this.isMuted) return;
@@ -5265,6 +5319,7 @@ class AudioEngine {
   }
 
   // Stop all active ambients
+  /** Stop and disconnect every active ambient loop cleanly. */
   stopAllAmbients() {
     Object.keys(this.ambients).forEach(key => {
       if (this.ambients[key]) {
@@ -5342,7 +5397,10 @@ class PressureHornSystem {
     this.singleHorn = this.horns[0];
   }
 
-  // Lazy Initialization of AudioContext and Realism Pipeline
+  /**
+   * Lazily initialize or resume the Web Audio context, build the realism graph,
+   * and start preloading horn audio assets.
+   */
   init() {
     if (this.ctx && this.ctx.state !== 'closed') {
       if (this.ctx.state === 'suspended') {
@@ -5367,7 +5425,11 @@ class PressureHornSystem {
     this.preloadAssets();
   }
 
-  // Make Soft-Clipping Saturation Curve for Diaphragm Air Pressure
+  /**
+   * Generate a soft-clipping WaveShaper curve simulating brass diaphragm air saturation.
+   * @param {number} [amount=25] Distortion drive intensity.
+   * @returns {Float32Array} Normalized transfer curve samples.
+   */
   makeDistortionCurve(amount = 25) {
     const k = typeof amount === 'number' ? amount : 25;
     const n_samples = 44100;
@@ -5380,7 +5442,10 @@ class PressureHornSystem {
     return curve;
   }
 
-  // Build the Realism Pipeline
+  /**
+   * Construct the Web Audio DSP graph: body resonance filter, saturation stage,
+   * dry path, and dual-tap stereo outdoor highway echo path.
+   */
   buildRealismPipeline() {
     const ctx = this.ctx;
 
@@ -5460,7 +5525,9 @@ class PressureHornSystem {
     }
   }
 
-  // Preload Both Authentic Highway Air Horn Audio Assets
+  /**
+   * Fetch and decode both authentic highway air horn MP3 recordings into memory buffers.
+   */
   async preloadAssets() {
     if (this.isLoadingAssets || this.assetBuffers.length === this.horns.length) return;
     this.isLoadingAssets = true;
@@ -5492,7 +5559,11 @@ class PressureHornSystem {
     return this.preloadAssets();
   }
 
-  // Synthesize Procedural Fallback Horn
+  /**
+   * Synthesize a dual-trumpet pneumatic air horn using sawtooth/triangle oscillators
+   * when preloaded audio files are unavailable.
+   * @param {number} t AudioContext scheduled start time in seconds.
+   */
   synthesizeSingleHorn(t) {
     const ctx = this.ctx;
     const dur = 1.6;
@@ -5539,6 +5610,11 @@ class PressureHornSystem {
    * MASTER SINGLE "BLOW HORN" TRIGGER
    * ============================================================ */
 
+  /**
+   * Trigger a high-pressure highway air horn blast, cycling between horn tunes
+   * and temporarily ducking background music volume for realism.
+   * @returns {Object|null} Metadata of the triggered horn sound, or null if muted.
+   */
   blowHorn() {
     this.init();
     if (this.isMuted) return null;
@@ -5731,6 +5807,7 @@ class VisualsEngine {
     this.amuletTargetSway = 0;
   }
 
+  /** Bind canvas context, attach viewport/mouse listeners, initialize scene entities, and start the render loop. */
   init(canvasElement) {
     this.canvas = canvasElement;
     this.ctx = this.canvas.getContext('2d');
@@ -5751,6 +5828,7 @@ class VisualsEngine {
     this.startLoop();
   }
 
+  /** Sync canvas drawing dimensions with current browser viewport size. */
   handleResize() {
     this.w = window.innerWidth;
     this.h = window.innerHeight;
@@ -5760,14 +5838,17 @@ class VisualsEngine {
     }
   }
 
+  /** Switch active visual scene between `'driver'` and `'saloon'`. */
   setMode(mode) {
     this.activeMode = mode;
   }
 
+  /** Inform animation subsystems whether music playback is actively running. */
   setPlayState(playing) {
     this.isPlaying = playing;
   }
 
+  /** Enable or disable monsoon rain streaks, lightning flashes, and windshield wipers. */
   toggleRain(active) {
     this.isRainActive = active;
     this.isWiperActive = active;
@@ -5778,6 +5859,7 @@ class VisualsEngine {
     }
   }
 
+  /** Toggle windshield wiper sweep animation while rain mode is active. */
   toggleWipers(active) {
     if (!this.isRainActive) {
       this.isWiperActive = false;
@@ -5787,10 +5869,12 @@ class VisualsEngine {
     this.isWiperActive = active;
   }
 
+  /** Toggle the saloon ceiling fan motor power (spools speed smoothly up or down). */
   toggleFan(active) {
     this.isFanActive = active;
   }
 
+  /** Emit a burst of barber water mist spray particles from the spritzer nozzle position. */
   triggerMist() {
     const origin = this.mistOrigin || { x: this.w * 0.35, y: this.h * 0.50 };
     for (let i = 0; i < 45; i++) {
@@ -5811,11 +5895,13 @@ class VisualsEngine {
    * REAL-TIME TIME OF DAY & INTERSTATE HIGHWAY LOCATION SYNC
    * ============================================================ */
 
+  /** Override the real-time clock period (`'day' | 'sunset' | 'night' | 'dawn'`, or `null` for auto sync). */
   setTimeOverride(override) {
     // null or 'day', 'sunset', 'night', 'dawn'
     this.timeOverride = override;
   }
 
+  /** Compute active sky period, formatted clock string, and highway lighting label. */
   getTimeOfDay() {
     if (this.timeOverride) {
       let label = 'Night Mode (Headlights)';
@@ -5857,6 +5943,7 @@ class VisualsEngine {
     return { period, timeStr, label, isManual: false };
   }
 
+  /** Map the active time-of-day hour onto one of the 13 NH-48 interstate route checkpoints. */
   getCurrentLocation() {
     const t = this.getTimeOfDay();
     const now = new Date();
@@ -5872,6 +5959,7 @@ class VisualsEngine {
    * BUS DRIVER MODE GRAPHICS ENGINE
    * ============================================================ */
 
+  /** Populate twinkling night-sky star coordinates across the upper sky region. */
   initStars() {
     this.stars = [];
     for (let i = 0; i < 90; i++) {
@@ -5885,6 +5973,7 @@ class VisualsEngine {
     }
   }
 
+  /** Initialize drifting daylight cumulus clouds and monsoon storm cloud layers. */
   initClouds() {
     this.dayClouds = [
       { x: this.w * 0.1, y: this.h * 0.20, w: 160, h: 48, speed: 0.14 },
@@ -5902,6 +5991,7 @@ class VisualsEngine {
     ];
   }
 
+  /** Seed 3D-projected highway entities: milestones, oncoming headlights, poles, trees, and horizon lights. */
   initRoadEntities() {
     const loc = this.getCurrentLocation();
     this.milestones = [
@@ -5960,6 +6050,7 @@ class VisualsEngine {
     }
   }
 
+  /** Seed floating indoor dust motes and mug steam arrays for Deluxe Saloon mode. */
   initSaloonAtmosphere() {
     this.saloonDustMotes = [];
     for (let i = 0; i < 30; i++) {
@@ -5976,6 +6067,7 @@ class VisualsEngine {
     this.mugSteam = [];
   }
 
+  /** Pre-allocate diagonal raindrop particles and clear windshield droplet state. */
   initRain() {
     this.rainDrops = [];
     this.windshieldDrops = [];
@@ -5990,6 +6082,7 @@ class VisualsEngine {
     }
   }
 
+  /** Render one frame of the 3D perspective NH-48 highway cabin scene with delta-time scaling. */
   renderBusMode(dtScale = 1.0) {
     const ctx = this.ctx;
     const w = this.w;
@@ -6873,6 +6966,7 @@ class VisualsEngine {
     this.renderNimbuMirchi(w * 0.22, h * 0.12);
   }
 
+  /** Draw subtle diagonal bus windshield glare, wiper sweep arcs, and dashboard light reflection. */
   renderWindshieldGlass(w, h) {
     const ctx = this.ctx;
     ctx.save();
@@ -6911,6 +7005,7 @@ class VisualsEngine {
     ctx.restore();
   }
 
+  /** Draw the swaying hanging lemon-chilli (Nimbu-Mirchi) cabin amulet synced to mouse position. */
   renderNimbuMirchi(rootX, rootY) {
     const ctx = this.ctx;
     this.amuletSway += (this.amuletTargetSway - this.amuletSway) * 0.06;
@@ -6964,6 +7059,7 @@ class VisualsEngine {
    * 4. Framed mirror, 1994 calendar, shelf with shaving mug & radio
    * ============================================================ */
 
+  /** Render one frame of the Deluxe Saloon interior scene with barber animation, mirror, and patrons. */
   renderSaloonMode(dtScale = 1.0) {
     const ctx = this.ctx;
     const w = this.w;
@@ -7821,6 +7917,7 @@ class VisualsEngine {
     }
   }
 
+  /** Draw the rotating red-white-blue glass barber pole cylinder with specular shine. */
   renderBarberPole(x, y, width, height) {
     const ctx = this.ctx;
     this.poleRotation = (this.poleRotation + 1.8) % 60;
@@ -7873,6 +7970,7 @@ class VisualsEngine {
     ctx.restore();
   }
 
+  /** Draw the 3D-foreshortened rotating 3-blade vintage ceiling fan and its wall shadow. */
   renderCeilingFan(centerX, centerY) {
     const ctx = this.ctx;
     ctx.save();
@@ -7966,6 +8064,7 @@ class VisualsEngine {
    * MASTER RENDER LOOP (WITH DELTA-TIME SMOOTHING FOR BUTTER-SMOOTH TRAVEL)
    * ============================================================ */
 
+  /** Start the 60 FPS `requestAnimationFrame` loop with clamped delta-time smoothing. */
   startLoop() {
     let lastTime = performance.now();
     const loop = (currentTime) => {
@@ -7986,6 +8085,7 @@ class VisualsEngine {
     this.animId = requestAnimationFrame(loop);
   }
 
+  /** Cancel the active `requestAnimationFrame` render loop. */
   stopLoop() {
     if (this.animId) {
       cancelAnimationFrame(this.animId);
@@ -8102,6 +8202,7 @@ document.addEventListener('DOMContentLoaded', () => {
    * MODE SWITCHING LOGIC
    * ============================================================ */
 
+  /** Switch active UI theme, soundboard controls, canvas scene, and station dock to `mode` ('driver' | 'saloon'). */
   function applyMode(mode, triggerSound = true) {
     if (triggerSound && window.audioEngine) {
       window.audioEngine.playModeSwitchSound(mode);
@@ -8153,6 +8254,7 @@ document.addEventListener('DOMContentLoaded', () => {
    * STATIONS RENDERING
    * ============================================================ */
 
+  /** Render station frequency pills into the horizontal tuner dock and align active pill scroll position. */
   function renderStations() {
     if (!stationsNav) return;
     stationsNav.innerHTML = '';
@@ -8310,6 +8412,7 @@ document.addEventListener('DOMContentLoaded', () => {
    * TOAST NOTIFICATION HELPER
    * ============================================================ */
 
+  /** Display an auto-dismissing top-center toast notification banner. */
   function showToast(message) {
     const toast = document.getElementById('toastNotification');
     const toastText = document.getElementById('toastText');
@@ -8334,6 +8437,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let isAutoHornActive = false;
   let autoHornInterval = null;
 
+  /** Fire the high-pressure Indian truck air horn (with procedural fallback) and show status toast. */
   function triggerAirHornBlast() {
     if (window.pressureHornSystem) {
       window.pressureHornSystem.blowHorn();
@@ -8391,6 +8495,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const sprayMistBtn = document.getElementById('sprayMistBtn');
   const ceilingFanBtn = document.getElementById('ceilingFanBtn');
 
+  /** Trigger barber water spray sound effect and canvas mist particle burst. */
   function triggerWaterMist() {
     if (window.audioEngine) window.audioEngine.playSprayBottle();
     if (window.visualsEngine) window.visualsEngine.triggerMist();
@@ -8426,6 +8531,7 @@ document.addEventListener('DOMContentLoaded', () => {
    * PLAYLIST DRAWER & SEARCH
    * ============================================================ */
 
+  /** Populate the Station Library modal list filtered by optional search query and highlight active track. */
   function renderPlaylistDrawer(searchQuery = '') {
     if (!playlistItemsList) return;
     playlistItemsList.innerHTML = '';
@@ -8584,6 +8690,7 @@ document.addEventListener('DOMContentLoaded', () => {
    * SOUVENIR TICKET & APPOINTMENT RECEIPT MAKER
    * ============================================================ */
 
+  /** Render the mode-appropriate souvenir highway bus ticket or saloon service invoice inside the modal. */
   function renderTicket() {
     if (!ticketContent) return;
     const mode = window.musicPlayer.currentMode;
@@ -8770,6 +8877,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  /** Draw a print-ready souvenir pass/receipt onto an offscreen canvas and download it as PNG. */
   function downloadTicketReceipt() {
     const mode = window.musicPlayer ? window.musicPlayer.currentMode : 'driver';
     const isDriver = mode === 'driver';
@@ -9029,6 +9137,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const dockSlideLeftBtn = document.getElementById('dockSlideLeftBtn');
   const dockSlideRightBtn = document.getElementById('dockSlideRightBtn');
 
+  /** Update station dock left/right slide arrow disabled states and edge fade indicators. */
   function updateDockNavState() {
     if (!stationsNav) return;
     const scrollLeft = stationsNav.scrollLeft;
@@ -9121,6 +9230,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
 });
+// @daily-sync
 
 ```
 

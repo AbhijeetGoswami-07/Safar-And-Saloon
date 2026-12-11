@@ -1,10 +1,18 @@
+/**
+ * Safar & Saloon - Zero-Dependency Static & Audio Range Streaming Server
+ * Serves application assets, provides health check endpoints (`/api/health`, `/health`),
+ * enforces directory-traversal protection, and supports RFC 7233 byte-range audio requests.
+ */
+
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
+/** Server listening port (defaults to 3000 when PORT env var is unset) */
 const PORT = parseInt(process.env.PORT, 10) || 3000;
 const ROOT = __dirname;
 
+/** Supported static asset MIME content types */
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -75,10 +83,12 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // Default root path to index.html
   if (parsedUrl === '/' || parsedUrl === '') {
     parsedUrl = '/index.html';
   }
 
+  // Resolve relative path safely inside ROOT to block traversal attempts
   const relativePath = path.normalize(parsedUrl).replace(/^[\\\/]+/, '');
   const filePath = path.join(ROOT, relativePath);
 
@@ -184,11 +194,15 @@ const server = http.createServer((req, res) => {
   });
 });
 
+/**
+ * Start HTTP server only when executed directly (skipped during unit test imports)
+ */
 if (require.main === module) {
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`Safar & Saloon is live at: http://localhost:${PORT}`);
   });
 
+  // Graceful shutdown handlers for container/process signals
   process.on('SIGTERM', () => {
     server.close(() => process.exit(0));
   });

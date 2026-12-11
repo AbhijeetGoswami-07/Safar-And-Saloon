@@ -30,6 +30,7 @@ class AudioEngine {
     };
   }
 
+  /** Lazily initialize or resume the shared Web Audio API context and master gain node. */
   init() {
     if (!this.ctx) {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -43,6 +44,7 @@ class AudioEngine {
     }
   }
 
+  /** Mute or unmute all procedurally generated sound effects and ambient loops. */
   setMute(muted) {
     this.isMuted = muted;
     if (this.masterGain) {
@@ -363,6 +365,7 @@ class AudioEngine {
     return this.playSingleHighwayHorn();
   }
 
+  /** Synthesize a single pneumatic highway air horn chord using Web Audio oscillators. */
   playSingleHighwayHorn() {
     this.init();
     if (this.isMuted) return null;
@@ -395,6 +398,7 @@ class AudioEngine {
   }
 
   // Single Quick "Peep" Horn (Overtaking horn)
+  /** Trigger a short acoustic dual-disc overtaking horn peep. */
   playSingleHorn() {
     this.init();
     if (this.isMuted) return;
@@ -420,6 +424,7 @@ class AudioEngine {
   }
 
   // Wiper rubber sweep on wet windshield (Soft and realistic)
+  /** Play a soft wet windshield wiper sweep sound synced with rain mode. */
   playWiperSweep() {
     this.init();
     if (this.isMuted) return;
@@ -521,6 +526,7 @@ class AudioEngine {
   }
 
   // Highway Rain Ambient (Slow, gentle, atmospheric monsoon patter)
+  /** Start or stop the continuous highway monsoon rain ambient noise loop. */
   toggleRainAmbient(enable) {
     this.init();
     if (this.ambients.rain) {
@@ -617,6 +623,7 @@ class AudioEngine {
   }
 
   // Water Spray Spritzer ("Tssssssss-tssss")
+  /** Trigger dual-burst barber water spritzer mist sound effect. */
   playSprayBottle() {
     this.init();
     if (this.isMuted) return;
@@ -715,6 +722,7 @@ class AudioEngine {
   }
 
   // Vintage Usha Ceiling Fan Drone
+  /** Start or stop the vintage 50Hz AC ceiling fan whoosh and motor hum loop. */
   toggleFanAmbient(enable) {
     this.init();
     if (this.ambients.fan) {
@@ -769,6 +777,7 @@ class AudioEngine {
    * ============================================================ */
 
   // Radio Station Tuning Static (Crackle & hiss when station switches)
+  /** Play brief bandpass radio static crackle when tuning between stations. */
   playRadioTuning() {
     this.init();
     if (this.isMuted) return;
@@ -797,6 +806,7 @@ class AudioEngine {
   }
 
   // Tactile Toggle Switch Click (Mode flip)
+  /** Play a mode-specific mechanical transition sound ('driver' ignition vs 'saloon' pump). */
   playModeSwitchSound(toMode = 'driver') {
     this.init();
     if (this.isMuted) return;
@@ -838,6 +848,7 @@ class AudioEngine {
   }
 
   // Stop all active ambients
+  /** Stop and disconnect every active ambient loop cleanly. */
   stopAllAmbients() {
     Object.keys(this.ambients).forEach(key => {
       if (this.ambients[key]) {

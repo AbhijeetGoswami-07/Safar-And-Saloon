@@ -96,6 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
    * MODE SWITCHING LOGIC
    * ============================================================ */
 
+  /** Switch active UI theme, soundboard controls, canvas scene, and station dock to `mode` ('driver' | 'saloon'). */
   function applyMode(mode, triggerSound = true) {
     if (triggerSound && window.audioEngine) {
       window.audioEngine.playModeSwitchSound(mode);
@@ -147,6 +148,7 @@ document.addEventListener('DOMContentLoaded', () => {
    * STATIONS RENDERING
    * ============================================================ */
 
+  /** Render station frequency pills into the horizontal tuner dock and align active pill scroll position. */
   function renderStations() {
     if (!stationsNav) return;
     stationsNav.innerHTML = '';
@@ -304,6 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
    * TOAST NOTIFICATION HELPER
    * ============================================================ */
 
+  /** Display an auto-dismissing top-center toast notification banner. */
   function showToast(message) {
     const toast = document.getElementById('toastNotification');
     const toastText = document.getElementById('toastText');
@@ -328,6 +331,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let isAutoHornActive = false;
   let autoHornInterval = null;
 
+  /** Fire the high-pressure Indian truck air horn (with procedural fallback) and show status toast. */
   function triggerAirHornBlast() {
     if (window.pressureHornSystem) {
       window.pressureHornSystem.blowHorn();
@@ -385,6 +389,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const sprayMistBtn = document.getElementById('sprayMistBtn');
   const ceilingFanBtn = document.getElementById('ceilingFanBtn');
 
+  /** Trigger barber water spray sound effect and canvas mist particle burst. */
   function triggerWaterMist() {
     if (window.audioEngine) window.audioEngine.playSprayBottle();
     if (window.visualsEngine) window.visualsEngine.triggerMist();
@@ -420,6 +425,7 @@ document.addEventListener('DOMContentLoaded', () => {
    * PLAYLIST DRAWER & SEARCH
    * ============================================================ */
 
+  /** Populate the Station Library modal list filtered by optional search query and highlight active track. */
   function renderPlaylistDrawer(searchQuery = '') {
     if (!playlistItemsList) return;
     playlistItemsList.innerHTML = '';
@@ -578,6 +584,7 @@ document.addEventListener('DOMContentLoaded', () => {
    * SOUVENIR TICKET & APPOINTMENT RECEIPT MAKER
    * ============================================================ */
 
+  /** Render the mode-appropriate souvenir highway bus ticket or saloon service invoice inside the modal. */
   function renderTicket() {
     if (!ticketContent) return;
     const mode = window.musicPlayer.currentMode;
@@ -764,6 +771,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  /** Draw a print-ready souvenir pass/receipt onto an offscreen canvas and download it as PNG. */
   function downloadTicketReceipt() {
     const mode = window.musicPlayer ? window.musicPlayer.currentMode : 'driver';
     const isDriver = mode === 'driver';
@@ -1023,6 +1031,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const dockSlideLeftBtn = document.getElementById('dockSlideLeftBtn');
   const dockSlideRightBtn = document.getElementById('dockSlideRightBtn');
 
+  /** Update station dock left/right slide arrow disabled states and edge fade indicators. */
   function updateDockNavState() {
     if (!stationsNav) return;
     const scrollLeft = stationsNav.scrollLeft;

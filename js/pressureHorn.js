@@ -50,7 +50,10 @@ class PressureHornSystem {
     this.singleHorn = this.horns[0];
   }
 
-  // Lazy Initialization of AudioContext and Realism Pipeline
+  /**
+   * Lazily initialize or resume the Web Audio context, build the realism graph,
+   * and start preloading horn audio assets.
+   */
   init() {
     if (this.ctx && this.ctx.state !== 'closed') {
       if (this.ctx.state === 'suspended') {
@@ -75,7 +78,11 @@ class PressureHornSystem {
     this.preloadAssets();
   }
 
-  // Make Soft-Clipping Saturation Curve for Diaphragm Air Pressure
+  /**
+   * Generate a soft-clipping WaveShaper curve simulating brass diaphragm air saturation.
+   * @param {number} [amount=25] Distortion drive intensity.
+   * @returns {Float32Array} Normalized transfer curve samples.
+   */
   makeDistortionCurve(amount = 25) {
     const k = typeof amount === 'number' ? amount : 25;
     const n_samples = 44100;
@@ -88,7 +95,10 @@ class PressureHornSystem {
     return curve;
   }
 
-  // Build the Realism Pipeline
+  /**
+   * Construct the Web Audio DSP graph: body resonance filter, saturation stage,
+   * dry path, and dual-tap stereo outdoor highway echo path.
+   */
   buildRealismPipeline() {
     const ctx = this.ctx;
 
@@ -168,7 +178,9 @@ class PressureHornSystem {
     }
   }
 
-  // Preload Both Authentic Highway Air Horn Audio Assets
+  /**
+   * Fetch and decode both authentic highway air horn MP3 recordings into memory buffers.
+   */
   async preloadAssets() {
     if (this.isLoadingAssets || this.assetBuffers.length === this.horns.length) return;
     this.isLoadingAssets = true;
@@ -200,7 +212,11 @@ class PressureHornSystem {
     return this.preloadAssets();
   }
 
-  // Synthesize Procedural Fallback Horn
+  /**
+   * Synthesize a dual-trumpet pneumatic air horn using sawtooth/triangle oscillators
+   * when preloaded audio files are unavailable.
+   * @param {number} t AudioContext scheduled start time in seconds.
+   */
   synthesizeSingleHorn(t) {
     const ctx = this.ctx;
     const dur = 1.6;
@@ -247,6 +263,11 @@ class PressureHornSystem {
    * MASTER SINGLE "BLOW HORN" TRIGGER
    * ============================================================ */
 
+  /**
+   * Trigger a high-pressure highway air horn blast, cycling between horn tunes
+   * and temporarily ducking background music volume for realism.
+   * @returns {Object|null} Metadata of the triggered horn sound, or null if muted.
+   */
   blowHorn() {
     this.init();
     if (this.isMuted) return null;

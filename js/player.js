@@ -35,6 +35,7 @@ class MusicPlayer {
     this._pendingPlay = false;
   }
 
+  /** Initialize saved preferences, select initial station/track, and load the YouTube IFrame API. */
   init() {
     // Restore saved settings
     const savedMode = localStorage.getItem('safar_saloon_mode');
@@ -56,6 +57,7 @@ class MusicPlayer {
     this.loadYouTubeIframeAPI();
   }
 
+  /** Dynamically inject the YouTube IFrame API script if not already loaded. */
   loadYouTubeIframeAPI() {
     if (window.YT && window.YT.Player) {
       this.onYouTubeIframeAPIReady();
@@ -71,6 +73,7 @@ class MusicPlayer {
     };
   }
 
+  /** Instantiate the hidden YouTube player bound to `#youtubeBridge`. */
   onYouTubeIframeAPIReady() {
     this.ytPlayer = new window.YT.Player('youtubeBridge', {
       height: '200',
@@ -94,6 +97,7 @@ class MusicPlayer {
     });
   }
 
+  /** Mark player ready, apply initial volume, and flush any queued play request. */
   onPlayerReady(event) {
     this.isReady = true;
     this.setVolume(this.volume);
@@ -104,6 +108,7 @@ class MusicPlayer {
     }
   }
 
+  /** Sync internal playback state, visual canvas animation, and repeat/next behavior on YT events. */
   onPlayerStateChange(event) {
     // YT.PlayerState: -1: unstarted, 0: ended, 1: playing, 2: paused, 3: buffering, 5: cued
     if (event.data === window.YT.PlayerState.PLAYING) {
@@ -129,6 +134,7 @@ class MusicPlayer {
     }
   }
 
+  /** Handle YouTube playback errors with a 3-error circuit breaker to prevent infinite skipping. */
   onPlayerError(event) {
     console.warn("YouTube player encountered error:", event.data);
     this.consecutiveErrors = (this.consecutiveErrors || 0) + 1;
@@ -162,6 +168,7 @@ class MusicPlayer {
    * PLAYBACK CONTROLS
    * ============================================================ */
 
+  /** Start or queue playback of the active track. */
   play() {
     if (!this.isReady || !this.ytPlayer) {
       this._pendingPlay = true;
@@ -175,6 +182,7 @@ class MusicPlayer {
     }
   }
 
+  /** Pause playback on the active YouTube player. */
   pause() {
     if (!this.isReady || !this.ytPlayer) return;
     try {
@@ -184,6 +192,7 @@ class MusicPlayer {
     }
   }
 
+  /** Toggle between playing and paused states. */
   togglePlay() {
     if (this.isPlaying) {
       this.pause();
@@ -192,6 +201,7 @@ class MusicPlayer {
     }
   }
 
+  /** Advance to the next track sequentially or at random when shuffle is enabled. */
   nextTrack(autoPlay = this.isPlaying) {
     const station = this.getActiveStation();
     if (!station || !station.tracks.length) return;
@@ -208,6 +218,7 @@ class MusicPlayer {
     this.loadCurrentTrack(autoPlay);
   }
 
+  /** Restart the current track if >3s elapsed, otherwise step to the previous track. */
   prevTrack(autoPlay = this.isPlaying) {
     const station = this.getActiveStation();
     if (!station || !station.tracks.length) return;
@@ -222,6 +233,7 @@ class MusicPlayer {
     this.loadCurrentTrack(autoPlay);
   }
 
+  /** Load or cue the currently indexed track in YouTube and emit `trackChange`. */
   loadCurrentTrack(autoPlay = true) {
     const station = this.getActiveStation();
     this.currentTrack = station.tracks[this.currentTrackIndex];
@@ -236,6 +248,7 @@ class MusicPlayer {
     this.notify('trackChange', this.currentTrack);
   }
 
+  /** Jump directly to a specific station and track index and start playback. */
   playSpecificTrack(stationId, trackIndex) {
     this.currentStationId = stationId;
     this.currentTrackIndex = trackIndex;
@@ -243,6 +256,7 @@ class MusicPlayer {
     this.notify('stationChange', this.getActiveStation());
   }
 
+  /** Switch the active radio station and reset playback to its first track. */
   setStation(stationId) {
     if (this.currentStationId === stationId) return;
     this.currentStationId = stationId;
@@ -251,6 +265,7 @@ class MusicPlayer {
     this.notify('stationChange', this.getActiveStation());
   }
 
+  /** Switch radio mode ('driver' | 'saloon'), persist preference, and load its first station. */
   setMode(mode) {
     if (this.currentMode === mode) return;
     this.currentMode = mode;
@@ -263,6 +278,7 @@ class MusicPlayer {
     this.notify('stationChange', this.getActiveStation());
   }
 
+  /** Seek playback position to the specified timestamp in seconds. */
   seekTo(seconds) {
     if (!this.isReady || !this.ytPlayer) return;
     try {
@@ -270,6 +286,7 @@ class MusicPlayer {
     } catch (e) {}
   }
 
+  /** Seek playback position by percentage (0-100) of total track duration. */
   seekToPercent(percent) {
     const duration = this.getDuration();
     if (duration > 0) {
@@ -277,6 +294,7 @@ class MusicPlayer {
     }
   }
 
+  /** Clamp, persist, and apply master playback volume (0-100). */
   setVolume(vol, unmuteIfMuted = false) {
     this.volume = Math.max(0, Math.min(100, vol));
     if (unmuteIfMuted && this.isMuted && this.volume > 0) {
@@ -331,6 +349,7 @@ class MusicPlayer {
     }, durationSeconds * 1000);
   }
 
+  /** Toggle mute state across both YouTube player and Web Audio SFX engine. */
   toggleMute() {
     this.isMuted = !this.isMuted;
     if (this.isReady && this.ytPlayer) {
@@ -343,16 +362,19 @@ class MusicPlayer {
     return this.isMuted;
   }
 
+  /** Toggle shuffle mode and return the updated boolean state. */
   toggleShuffle() {
     this.isShuffle = !this.isShuffle;
     return this.isShuffle;
   }
 
+  /** Toggle single-track repeat mode and return the updated boolean state. */
   toggleRepeat() {
     this.isRepeat = !this.isRepeat;
     return this.isRepeat;
   }
 
+  /** Extract an 11-character YouTube video ID from a URL or raw ID string. */
   extractYouTubeId(urlOrId) {
     if (!urlOrId || typeof urlOrId !== 'string') return null;
     const trimmed = urlOrId.trim();
@@ -390,6 +412,7 @@ class MusicPlayer {
    * SLEEP TIMER
    * ============================================================ */
 
+  /** Configure or cancel the fade-out sleep timer in minutes. */
   setSleepTimer(minutes) {
     if (this.sleepTimerId) {
       clearInterval(this.sleepTimerId);
@@ -429,6 +452,7 @@ class MusicPlayer {
    * PROGRESS TRACKING & HELPERS
    * ============================================================ */
 
+  /** Poll current playback timestamp every 400ms and emit `progress` updates. */
   startProgressTracking() {
     this.stopProgressTracking();
     this.progressTimer = setInterval(() => {
@@ -447,6 +471,7 @@ class MusicPlayer {
     }, 400);
   }
 
+  /** Clear the active progress polling interval. */
   stopProgressTracking() {
     if (this.progressTimer) {
       clearInterval(this.progressTimer);
@@ -454,6 +479,7 @@ class MusicPlayer {
     }
   }
 
+  /** Return current elapsed track playback time in seconds. */
   getCurrentTime() {
     try {
       return this.ytPlayer ? this.ytPlayer.getCurrentTime() || 0 : 0;
@@ -462,6 +488,7 @@ class MusicPlayer {
     }
   }
 
+  /** Return total duration of the active track in seconds. */
   getDuration() {
     try {
       return this.ytPlayer ? this.ytPlayer.getDuration() || 0 : 0;
@@ -470,6 +497,7 @@ class MusicPlayer {
     }
   }
 
+  /** Format seconds into `m:ss` display string. */
   formatTime(seconds) {
     const s = Math.floor(seconds || 0);
     const m = Math.floor(s / 60);
@@ -477,6 +505,7 @@ class MusicPlayer {
     return `${m}:${remS < 10 ? '0' : ''}${remS}`;
   }
 
+  /** Return the currently selected station object for the active mode. */
   getActiveStation() {
     const stations = window.playlistData[this.currentMode].stations;
     return stations.find(s => s.id === this.currentStationId) || stations[0];
@@ -489,6 +518,7 @@ class MusicPlayer {
     }
   }
 
+  /** Emit an event payload to all registered listeners for that event name. */
   notify(event, data) {
     if (this.listeners[event]) {
       this.listeners[event].forEach(cb => cb(data));
