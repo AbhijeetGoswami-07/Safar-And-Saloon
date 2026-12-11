@@ -41,6 +41,9 @@ describe('MusicPlayer Unit Tests (player.js)', () => {
     assert.equal(player.extractYouTubeId('https://www.youtube.com/shorts/dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
     // Embed URL
     assert.equal(player.extractYouTubeId('https://www.youtube.com/embed/dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+    // YouTube Live & YouTube Music URLs
+    assert.equal(player.extractYouTubeId('https://www.youtube.com/live/dQw4w9WgXcQ?si=abc'), 'dQw4w9WgXcQ');
+    assert.equal(player.extractYouTubeId('https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=RD123'), 'dQw4w9WgXcQ');
     // Invalid URLs
     assert.equal(player.extractYouTubeId('https://google.com'), null);
     assert.equal(player.extractYouTubeId('not-a-valid-youtube-link'), null);
@@ -126,5 +129,21 @@ describe('MusicPlayer Unit Tests (player.js)', () => {
     player.nextTrack();
     assert.equal(notified, true);
     assert.ok(trackReceived);
+  });
+
+  test('toggleShuffle, toggleRepeat, playCustomVideo, and formatTime behave accurately', () => {
+    assert.equal(player.toggleShuffle(), true);
+    assert.equal(player.toggleShuffle(), false);
+
+    assert.equal(player.toggleRepeat(), true);
+    assert.equal(player.toggleRepeat(), false);
+
+    assert.equal(player.playCustomVideo('https://www.youtube.com/live/dQw4w9WgXcQ'), true);
+    assert.equal(player.currentTrack.id, 'dQw4w9WgXcQ');
+    assert.equal(player.playCustomVideo('https://example.com/not-youtube'), false);
+
+    assert.equal(player.formatTime(0), '0:00');
+    assert.equal(player.formatTime(65), '1:05');
+    assert.equal(player.formatTime(600), '10:00');
   });
 });
