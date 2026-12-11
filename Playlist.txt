@@ -8343,7 +8343,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   window.musicPlayer.on('progress', (data) => {
-    if (progressFill) progressFill.style.width = `${data.percent}%`;
+    const pct = Math.max(0, Math.min(100, data.percent || 0));
+    if (progressFill) progressFill.style.width = `${pct}%`;
+    if (progressTrack) progressTrack.setAttribute('aria-valuenow', String(Math.round(pct)));
     if (timeCurrent) timeCurrent.textContent = data.formattedCurrent;
     if (timeDuration) timeDuration.textContent = data.formattedDuration;
   });
@@ -8353,12 +8355,35 @@ document.addEventListener('DOMContentLoaded', () => {
     renderPlaylistDrawer();
   });
 
+  /** Sync volume icon SVG, aria-pressed state, and slider value on volume or mute updates. */
+  function syncVolumeUI(volume, isMuted) {
+    if (volumeIcon) {
+      volumeIcon.innerHTML = isMuted
+        ? `<line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path>`
+        : `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>`;
+    }
+    if (muteBtn) muteBtn.setAttribute('aria-pressed', String(Boolean(isMuted)));
+    if (volumeSlider && typeof volume === 'number') {
+      volumeSlider.value = isMuted ? 0 : volume;
+    }
+  }
+
+  window.musicPlayer.on('volumeChange', ({ volume, isMuted }) => {
+    syncVolumeUI(volume, isMuted);
+  });
+
   // Controls Binding
   if (playBtn) {
     playBtn.addEventListener('click', () => window.musicPlayer.togglePlay());
   }
   if (cassetteDisc) {
     cassetteDisc.addEventListener('click', () => window.musicPlayer.togglePlay());
+    cassetteDisc.addEventListener('keydown', (e) => {
+      if (e.code === 'Enter' || e.code === 'Space') {
+        e.preventDefault();
+        window.musicPlayer.togglePlay();
+      }
+    });
   }
   if (prevBtn) {
     prevBtn.addEventListener('click', () => window.musicPlayer.prevTrack());
@@ -8381,30 +8406,45 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Seek bar click
+  // Seek bar click and pointer drag scrubbing
   if (progressTrack) {
-    progressTrack.addEventListener('click', (e) => {
+    let isScrubbing = false;
+    const seekFromPointer = (clientX) => {
       const rect = progressTrack.getBoundingClientRect();
-      const clickPos = (e.clientX - rect.left) / rect.width;
-      window.musicPlayer.seekToPercent(clickPos * 100);
+      if (rect.width <= 0) return;
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const pct = ratio * 100;
+      if (progressFill) progressFill.style.width = `${pct}%`;
+      progressTrack.setAttribute('aria-valuenow', String(Math.round(pct)));
+      window.musicPlayer.seekToPercent(pct);
+    };
+
+    progressTrack.addEventListener('pointerdown', (e) => {
+      isScrubbing = true;
+      seekFromPointer(e.clientX);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (isScrubbing) seekFromPointer(e.clientX);
+    });
+    window.addEventListener('pointerup', () => {
+      isScrubbing = false;
+    });
+    progressTrack.addEventListener('click', (e) => {
+      seekFromPointer(e.clientX);
     });
   }
 
-  // Volume slider
+  // Volume slider & mute button
   if (volumeSlider) {
     volumeSlider.value = window.musicPlayer.volume;
     volumeSlider.addEventListener('input', (e) => {
-      window.musicPlayer.setVolume(parseInt(e.target.value, 10));
+      window.musicPlayer.setVolume(parseInt(e.target.value, 10), true);
     });
   }
   if (muteBtn) {
     muteBtn.addEventListener('click', () => {
       const isMuted = window.musicPlayer.toggleMute();
-      if (volumeIcon) {
-        volumeIcon.innerHTML = isMuted
-          ? `<line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path>`
-          : `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>`;
-      }
+      showToast(isMuted ? 'Audio Muted' : 'Audio Unmuted');
     });
   }
 
@@ -9092,10 +9132,18 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ============================================================
    * GLOBAL KEYBOARD SHORTCUTS
    * Space: Play/Pause | A/Left: Prev | D/Right: Next
-   * H: Horn/Scissors | S: Switch Mode | M: Mute
+   * H: Horn/Mist | S: Switch Mode | M: Mute | ?: Settings | Esc: Close Modal
    * ============================================================ */
 
   window.addEventListener('keydown', (e) => {
+    // Allow Escape to close open modals/drawers even when typing in an input field
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.drawer-overlay.open').forEach(modal => {
+        modal.classList.remove('open');
+      });
+      return;
+    }
+
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
 
     if (e.code === 'Space') {
@@ -9105,14 +9153,15 @@ document.addEventListener('DOMContentLoaded', () => {
       window.musicPlayer.prevTrack();
     } else if (e.key === 'd' || e.key === 'D' || e.code === 'ArrowRight') {
       window.musicPlayer.nextTrack();
-        } else if (e.key === 'h' || e.key === 'H') {
+    } else if (e.key === 'h' || e.key === 'H') {
       if (window.musicPlayer && window.musicPlayer.currentMode === 'driver') {
         triggerAirHornBlast();
       } else {
         triggerWaterMist();
       }
     } else if (e.key === 'm' || e.key === 'M') {
-      window.musicPlayer.toggleMute();
+      const isMuted = window.musicPlayer.toggleMute();
+      showToast(isMuted ? 'Audio Muted' : 'Audio Unmuted');
     } else if (e.key === 's' || e.key === 'S') {
       const nextMode = window.musicPlayer.currentMode === 'driver' ? 'saloon' : 'driver';
       applyMode(nextMode, true);
@@ -9230,7 +9279,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
 });
-// @daily-sync
 
 ```
 
