@@ -9320,8 +9320,8 @@ Everything runs entirely in client-side vanilla JavaScript, modern CSS3, and HTM
 | **Visual Atmosphere** | 3D perspective highway, distant mountains, streetlights, poles, trees | Full-width saloon room, gamthi wallpaper, teak wood dado, mirror, barber pole |
 | **Motion Physics** | Sub-pixel perspective asphalt glide, roadside entity scaling, cabin heave | 3-blade rotating ceiling fan with dynamic wall shadows, barber pole helix |
 | **Weather / Sky** | Real-time Sunset, Night Halogen Beams, Dark Storm Rain with dual wipers | Warm indoor saloon ambient lighting and fluorescent tube glints |
-| **Procedural Soundboard** | Authentic Highway Pressure Air Horn, Rain & Wipers | Pressurized Barber Water Mist, Vintage Ceiling Fan |
-| **Curated Radio Frequencies** | NH-48 Sleeper, Gulzar Ghazals, Manache Ghaav, Dhaba Beats, Monsoon Rain | Deluxe 90s Romance, Gulzar Ghazals, Manache Ghaav, Sunday Morning, Transistor 70s |
+| **Procedural Soundboard** | Authentic Highway Pressure Air Horn (2 alternating tunes), Rain & Wipers | Pressurized Barber Water Mist, Vintage Ceiling Fan |
+| **Curated Radio Frequencies** | NH-48 Midnight Sleeper, Marathi Tadka, Bhojpuri Garda, Monsoon Highway & Rain | Deluxe 90s Romance, Gulzar Ghazals, Manache Ghaav, Sunday Morning Session, Heartbreak Melodies, Vintage Transistor Radio |
 | **Souvenir Generator** | Interstate Highway Passenger Ticket (PNR, Seat, Route) | Deluxe Gentlemen's Hair Salon Appointment Receipt & Bill |
 
 ---
@@ -9346,38 +9346,32 @@ Everything runs entirely in client-side vanilla JavaScript, modern CSS3, and HTM
   - Handcrafted barbershop accessories: Barbicide comb jar, shaving cream mug, straight razor, and talcum powder.
   - Authentic red & gold shop fascia signboard: *"DELUXE GENTLEMEN'S HAIR SALON & SHAVING • EST. 1994"*.
 
-### 2. Real-Time Procedural Web Audio API Synthesizer
-Zero external audio sample downloads are needed for core tactile effects — all sounds are synthesized mathematically on the fly:
+### 2. Real-Time Web Audio Engine & Authentic Highway Air Horns
+Tactile ambient effects and dual-tune air horns powered by the Web Audio API with automatic music ducking:
 - **Bus Driver Soundboard**:
-  - **Song Hook Melodic Air Horn**: Extracts the iconic melody hook of the currently playing track and chimes it through a custom Web Audio filter graph (peaking EQ at 340Hz, +5.8dB, WaveShaper diaphragm saturation, and dual-tap spatial delay).
-  - **Single Passing Dipper Horn**: Quick high-low highway overtaker alert.
-  - **Sharp City Clipper**: Crisp short pneumatic bursts.
-  - **Reverse Siren**: Retro rhythmic reversing warning siren.
-  - **Diesel Engine Idle & Cruise**: Low-frequency pink noise + pulse oscillator with sub-harmonic throttle modulation.
+  - **Authentic Highway Pressure Air Horns**: Preloads user-provided multi-tone commercial truck air horn recordings (`highway_air_horn_1.mp3`, `highway_air_horn_2.mp3`), alternates tunes per blast through a peaking EQ + WaveShaper diaphragm saturation + stereo delay pipeline, and falls back to procedural dual-trumpet synthesis if offline.
+  - **Auto Air Horn Toggle**: Periodically triggers highway air horn blasts while cruising.
+  - **Windshield Rain & Wipers**: Filtered pink-noise monsoon rain ambient loop paired with synced rubber wiper sweeps.
 - **Deluxe Saloon Soundboard**:
-  - **Dual-Blade Metallic Scissor Snips**: High-pass filtered noise bursts paired with twin metal resonance ringers.
-  - **Pressurized Water Spritzer Mist**: White noise bursts shaped with an exponential volume decay envelope.
-  - **Head Massage Machine Vibrator**: Low 120Hz square-wave modulation with harmonic buzzing overtones.
-  - **Ceiling Fan Motor Hum & Drone**: Warm 50Hz hum combined with subtle blade-whoosh modulation.
+  - **Pressurized Water Spritzer Mist**: Bandpass-filtered noise bursts with mechanical pump trigger click.
+  - **Ceiling Fan Motor Hum & Drone**: Warm 50Hz AC mains hum combined with low-pass blade-whoosh airflow.
 
-### 3. Curated 91-Track Radio Station Library
-Includes 91 verified, active YouTube stream tracks across 12 station channels:
+### 3. Curated 181-Entry Radio Station Library (10 Channels)
+Includes 181 verified YouTube track entries (covering all 150 user-curated Hindi, Marathi, and Bhojpuri classics) across 10 retro FM/AM frequencies:
 
-#### Bus Driver Stations:
-1. **NH-48 Midnight Sleeper** (11 tracks) — Soulful late-night road trip anthems (*Tum Se Hi*, *Kun Faya Kun*, *Pee Loon*, *Aao Milo Chalo*).
-2. **Gulzar Ghazals** (11 tracks) — Timeless ghazals and poetic gems penned by Gulzar (*Tujhse Naraz Nahin*, *Mera Kuchh Saaman*, *Hazaaron Khwahishein Aisi*).
-3. **Manache Ghaav** (10 tracks) — Deeply emotional, poignant Marathi sad songs (*Kadhi Tu*, *Majhya Mana*, *Mee Sindhutai Sapkal*).
-4. **Highway Dhaba Beats** (5 tracks) — High-octane bhangra and dhaba anthems (*Tunak Tunak Tun*, *Gud Naal Ishq Mitha*).
-5. **Monsoon Highway & Rain** (4 tracks) — Atmospheric monsoon road ballads (*Rimjhim Gire Sawan*, *Barso Re*).
-6. **Bhojpuri Garda** (5 tracks) — Traditional earthy countryside transport hits.
+#### Bus Driver Stations (4 Channels • 110 Tracks):
+1. **NH-48 Midnight Sleeper** (`FM 93.5 • CASSETTE`, 19 tracks) — Iconic 80s/90s Bollywood highway and sleeper-bus cassette classics (*Pardesi Pardesi*, *Sandese Aate Hai*, *Chura Ke Dil Mera*, *Tip Tip Barsa Paani*).
+2. **Marathi Tadka** (`FM 98.3 • TADKA`, 37 tracks) — High-energy Lokgeet, Lavani, Halgi-Banjo, and auto anthems (*Zingaat*, *Shantabai*, *Dhagala Lagli Kala*, *Apsara Aali*, *Lallati Bhandar*).
+3. **Bhojpuri Garda** (`DESI 92.7 • BHOJPURI`, 50 tracks) — Dehati dholak hits, cassette classics, and highway DJ beats (*Lollipop Lagelu*, *Rinkiya Ke Papa*, *Hello Koun*, *Thik Hai*).
+4. **Monsoon Highway & Rain** (`MONSOON • AMBIENT`, 4 tracks) — Atmospheric monsoon road ballads (*Rimjhim Gire Sawan*, *Barso Re*).
 
-#### Deluxe Saloon Stations:
-1. **Deluxe 90s Romance** (11 tracks) — Nostalgic cassette classics (*Chura Ke Dil Mera*, *Tip Tip Barsa Paani*, *Bahon Ke Darmiyan*).
-2. **Gulzar Ghazals** (11 tracks) — Soul-stirring poetry for leisurely haircut afternoons.
-3. **Manache Ghaav** (10 tracks) — Melancholic Marathi masterpieces.
-4. **Sunday Morning Session** (5 tracks) — Relaxing ragas and morning classical instrumentals.
-5. **Heartbreak Melodies** (4 tracks) — Melancholic transistor radio classics.
-6. **Vintage Transistor Radio** (4 tracks) — Kishore Kumar and R.D. Burman 70s golden hits.
+#### Deluxe Saloon Stations (6 Channels • 71 Tracks):
+1. **Deluxe 90s Romance** (`STEREO • 90S GOLD`, 19 tracks) — Nostalgic romantic Bollywood cassette hits (*Mera Dil Bhi Kitna Pagal Hai*, *Tujhe Dekha Toh Yeh Jaana Sanam*, *Dheere Dheere Se*).
+2. **Gulzar Ghazals** (`AM 1080 • POETRY`, 11 tracks) — Soul-stirring poetry and ghazals for leisurely grooming afternoons (*Tujhse Naraz Nahin*, *Mera Kuchh Saaman*).
+3. **Manache Ghaav** (`FM 101.4 • BHAVGEET`, 12 tracks) — Expressive Marathi melodies and timeless classics (*Kadhi Tu*, *Radha Hi Bawari*, *Chandra*, *Jeev Rangla*).
+4. **Sunday Morning Session** (`SALOON 95.0 • CHAMPI`, 13 tracks) — Relaxing classical mornings and timeless soulful vocal tracks (*Jeeye To Jeeye Kaise*, *Chandi Jaisa Rang Hai Tera*).
+5. **Heartbreak Melodies** (`CASSETTE • DARD`, 12 tracks) — Late-night Bewafa Sanam and 90s dard-e-dil classics (*Tum To Thehre Pardesi*, *Achha Sila Diya*, *Chitthi Aayi Hai*).
+6. **Vintage Transistor Radio** (`MW 720 • ALL INDIA RADIO`, 4 tracks) — 70s golden era evergreen hits (*O Mere Dil Ke Chain*, *Mere Sapno Ki Rani*).
 
 ### 4. Souvenir Passenger Ticket & Saloon Bill Generator
 Generate, preview, print, or download high-resolution canvas receipts:
@@ -9431,9 +9425,16 @@ Safar-And-Saloon/
 │   ├── app.js                 # Central controller, UI bindings, ticket generator
 │   ├── audioEngine.js         # Procedural Web Audio synthesizer (engine, fan, mist, snip)
 │   ├── player.js              # YouTube IFrame API audio bridge & resilient playback
-│   ├── playlistData.js        # 91 curated tracks across 12 radio stations
+│   ├── playlistData.js        # 181 curated track entries across 10 radio stations
 │   ├── pressureHorn.js        # Multi-tone highway air horn synthesizer
 │   └── visuals.js             # 60 FPS HTML5 Canvas engine (Highway 3D & Saloon interior)
+├── test/
+│   ├── assets_integrity.test.js # DOM ID uniqueness, asset resolution & bundle tests
+│   ├── audioEngine.test.js      # Web Audio ambient & soundboard unit tests
+│   ├── player.test.js           # MusicPlayer state, URL parsing & queue tests
+│   ├── playlistData.test.js     # Curated playlist schema & song coverage tests
+│   ├── pressureHorn.test.js     # PressureHornSystem ducking & alternation tests
+│   └── server.test.js           # HTTP server, RFC 7233 Range & security tests
 ├── sounds/
 │   ├── highway_air_horn_1.mp3 # Authentic Indian commercial highway truck air horn (Tune 1)
 │   ├── highway_air_horn_2.mp3 # Authentic Indian interstate truck melody air horn (Tune 2)
@@ -9479,6 +9480,13 @@ Safar-And-Saloon/
 
 3. **Open the application:**
    Navigate to `http://localhost:3000` in your web browser.
+
+4. **Run the automated test suite & build:**
+   ```bash
+   npm test
+   npm run build
+   ```
+   Health probes are served at `GET /api/health` and `GET /health`.
 
 > [!TIP]
 > You can also run the project with Python:
