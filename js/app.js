@@ -88,6 +88,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', preloadHorns, { once: true });
   }
 
+  // Track mode-specific ambient states before initial applyMode()
+  let isAutoHornActive = false;
+  let autoHornInterval = null;
+  let isRainActive = false;
+  let isFanActive = true;
+
   // 2. Set Initial Mode
   const initialMode = window.musicPlayer.currentMode || 'driver';
   applyMode(initialMode, false);
@@ -113,6 +119,18 @@ document.addEventListener('DOMContentLoaded', () => {
       if (heroTitle) heroTitle.textContent = 'DELUXE SALOON';
       const shortcutHorn = document.getElementById('shortcutHornLabel');
       if (shortcutHorn) shortcutHorn.textContent = 'WATER MIST';
+
+      // Isolate Driver ambients when entering Saloon and restore fan state
+      if (window.audioEngine && window.audioEngine.ambients.rain) {
+        window.audioEngine.toggleRainAmbient(false);
+      }
+      if (window.visualsEngine) {
+        window.visualsEngine.toggleRain(false);
+        window.visualsEngine.toggleFan(isFanActive);
+      }
+      if (triggerSound && isFanActive && window.audioEngine) {
+        window.audioEngine.toggleFanAmbient(true);
+      }
     } else {
       document.body.classList.remove('theme-saloon');
       if (modeSwitchDriver) modeSwitchDriver.classList.add('driver-active');
@@ -124,6 +142,17 @@ document.addEventListener('DOMContentLoaded', () => {
       if (heroTitle) heroTitle.textContent = 'BUS DRIVER';
       const shortcutHorn = document.getElementById('shortcutHornLabel');
       if (shortcutHorn) shortcutHorn.textContent = 'BLOW HORN';
+
+      // Isolate Saloon fan hum when entering Driver cabin and restore rain state
+      if (window.audioEngine && window.audioEngine.ambients.fan) {
+        window.audioEngine.toggleFanAmbient(false);
+      }
+      if (window.visualsEngine) {
+        window.visualsEngine.toggleRain(isRainActive);
+      }
+      if (triggerSound && isRainActive && window.audioEngine) {
+        window.audioEngine.toggleRainAmbient(true);
+      }
     }
 
     if (window.visualsEngine) {
@@ -264,6 +293,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.musicPlayer.on('volumeChange', ({ volume, isMuted }) => {
     syncVolumeUI(volume, isMuted);
+    if (window.pressureHornSystem && typeof window.pressureHornSystem.setMute === 'function') {
+      window.pressureHornSystem.setMute(isMuted);
+    }
   });
 
   // Controls Binding
@@ -368,9 +400,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const autoHornToggleBtn = document.getElementById('autoHornToggleBtn');
   const rainWiperToggleBtn = document.getElementById('rainWiperToggleBtn');
 
-  let isAutoHornActive = false;
-  let autoHornInterval = null;
-
   /** Fire the high-pressure Indian truck air horn (with procedural fallback) and show status toast. */
   function triggerAirHornBlast() {
     if (window.pressureHornSystem) {
@@ -412,7 +441,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  let isRainActive = false;
   if (rainWiperToggleBtn) {
     rainWiperToggleBtn.addEventListener('click', () => {
       isRainActive = !isRainActive;
@@ -444,7 +472,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  let isFanActive = true;
   if (ceilingFanBtn) {
     // Default fan active
     ceilingFanBtn.classList.add('active');
@@ -569,7 +596,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (sfxVolSlider) {
     sfxVolSlider.addEventListener('input', (e) => {
-      if (window.audioEngine) window.audioEngine.volumes.sfx = parseFloat(e.target.value);
+      const val = parseFloat(e.target.value);
+      if (window.audioEngine) window.audioEngine.volumes.sfx = val;
+      if (window.pressureHornSystem && typeof window.pressureHornSystem.setVolume === 'function') {
+        window.pressureHornSystem.setVolume(val);
+      }
     });
   }
   if (rainVolSlider) {

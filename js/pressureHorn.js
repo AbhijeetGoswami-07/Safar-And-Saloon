@@ -79,6 +79,29 @@ class PressureHornSystem {
   }
 
   /**
+   * Set normalized pressure horn output gain (0.0 to 1.0).
+   * @param {number} vol Desired gain level.
+   */
+  setVolume(vol) {
+    const clamped = Math.max(0, Math.min(1, Number(vol) || 0));
+    this.volume = clamped;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime);
+    }
+  }
+
+  /**
+   * Mute or unmute pressure horn output while preserving configured volume.
+   * @param {boolean} muted Whether horn output should be muted.
+   */
+  setMute(muted) {
+    this.isMuted = Boolean(muted);
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime);
+    }
+  }
+
+  /**
    * Generate a soft-clipping WaveShaper curve simulating brass diaphragm air saturation.
    * @param {number} [amount=25] Distortion drive intensity.
    * @returns {Float32Array} Normalized transfer curve samples.

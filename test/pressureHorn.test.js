@@ -133,4 +133,26 @@ describe('PressureHornSystem Unit Tests (pressureHorn.js)', () => {
     const res = hornSystem.blowHorn();
     assert.equal(res, null);
   });
+
+  test('setVolume clamps gain between 0 and 1 and setMute preserves configured volume', () => {
+    hornSystem.init();
+
+    hornSystem.setVolume(0.45);
+    assert.equal(hornSystem.volume, 0.45);
+
+    hornSystem.setVolume(2.5);
+    assert.equal(hornSystem.volume, 1);
+
+    hornSystem.setVolume(-0.5);
+    assert.equal(hornSystem.volume, 0);
+
+    hornSystem.setVolume(0.75);
+    hornSystem.setMute(true);
+    assert.equal(hornSystem.isMuted, true);
+    assert.equal(hornSystem.volume, 0.75);
+    assert.equal(hornSystem.blowHorn(), null);
+
+    hornSystem.setMute(false);
+    assert.equal(hornSystem.isMuted, false);
+  });
 });
