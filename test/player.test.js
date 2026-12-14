@@ -146,4 +146,24 @@ describe('MusicPlayer Unit Tests (player.js)', () => {
     assert.equal(player.formatTime(65), '1:05');
     assert.equal(player.formatTime(600), '10:00');
   });
+
+  test('Persists active station selection independently per mode', () => {
+    global.localStorage._store = {};
+
+    const freshPlayer = new window.MusicPlayer();
+    freshPlayer.init();
+    freshPlayer.setStation('marathi-tadka');
+    freshPlayer.setMode('saloon');
+    freshPlayer.setStation('gulzar-ghazals');
+
+    // Switching back to driver restores driver's saved station
+    freshPlayer.setMode('driver');
+    assert.equal(freshPlayer.currentStationId, 'marathi-tadka');
+
+    // Re-initializing restores last saved mode and station
+    const reloaded = new window.MusicPlayer();
+    reloaded.init();
+    assert.equal(reloaded.currentMode, 'driver');
+    assert.equal(reloaded.currentStationId, 'marathi-tadka');
+  });
 });

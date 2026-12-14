@@ -230,6 +230,41 @@ document.addEventListener('DOMContentLoaded', () => {
    * PLAYER EVENT HOOKS
    * ============================================================ */
 
+  /** Update OS Media Session metadata and artwork for hardware keys and lock-screen widgets. */
+  function syncMediaSessionMetadata(track) {
+    if (!track || typeof navigator === 'undefined' || !('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') {
+      return;
+    }
+    const station = window.musicPlayer.getActiveStation();
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: track.title || 'Safar & Saloon Radio',
+      artist: track.artist || 'Retro Collection',
+      album: station ? `${station.name} • ${track.movie || 'Safar & Saloon'}` : (track.movie || 'Safar & Saloon'),
+      artwork: track.thumb ? [{ src: track.thumb, sizes: '480x360', type: 'image/jpeg' }] : []
+    });
+  }
+
+  // Register OS/hardware media key controls once at startup
+  if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
+    const mediaActions = {
+      play: () => window.musicPlayer.play(),
+      pause: () => window.musicPlayer.pause(),
+      previoustrack: () => window.musicPlayer.prevTrack(),
+      nexttrack: () => window.musicPlayer.nextTrack(),
+      seekto: (details) => {
+        if (details && typeof details.seekTime === 'number') {
+          window.musicPlayer.seekTo(details.seekTime);
+        }
+      }
+    };
+    Object.entries(mediaActions).forEach(([action, handler]) => {
+      try {
+        navigator.mediaSession.setActionHandler(action, handler);
+      } catch (e) {}
+    });
+    syncMediaSessionMetadata(window.musicPlayer.currentTrack);
+  }
+
   window.musicPlayer.on('trackChange', (track) => {
     if (!track) return;
     if (trackTitle) trackTitle.textContent = track.title;
@@ -241,10 +276,14 @@ document.addEventListener('DOMContentLoaded', () => {
       discArtwork.style.backgroundImage = `url('${track.thumb}')`;
     }
 
+    syncMediaSessionMetadata(track);
     renderPlaylistDrawer();
   });
 
   window.musicPlayer.on('stateChange', ({ state, track }) => {
+    if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
+      navigator.mediaSession.playbackState = state === 'playing' ? 'playing' : 'paused';
+    }
     if (state === 'playing') {
       if (playIcon) {
         playIcon.innerHTML = `

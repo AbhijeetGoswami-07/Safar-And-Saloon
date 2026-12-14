@@ -4021,11 +4021,11 @@ class MusicPlayer {
       this.volume = parseInt(savedVol, 10);
     }
 
-    // Default station
-    const stations = window.playlistData[this.currentMode].stations;
-    this.currentStationId = stations[0].id;
+    // Restore saved station for the active mode, defaulting to the first station
+    const initialStation = this.getInitialStation(this.currentMode);
+    this.currentStationId = initialStation.id;
     this.currentTrackIndex = 0;
-    this.currentTrack = stations[0].tracks[0];
+    this.currentTrack = initialStation.tracks[0];
 
     // Load YouTube API
     this.loadYouTubeIframeAPI();
@@ -4225,6 +4225,7 @@ class MusicPlayer {
   /** Jump directly to a specific station and track index and start playback. */
   playSpecificTrack(stationId, trackIndex) {
     this.currentStationId = stationId;
+    localStorage.setItem(`safar_saloon_station_${this.currentMode}`, stationId);
     this.currentTrackIndex = trackIndex;
     this.loadCurrentTrack(true);
     this.notify('stationChange', this.getActiveStation());
@@ -4234,19 +4235,20 @@ class MusicPlayer {
   setStation(stationId) {
     if (this.currentStationId === stationId) return;
     this.currentStationId = stationId;
+    localStorage.setItem(`safar_saloon_station_${this.currentMode}`, stationId);
     this.currentTrackIndex = 0;
     this.loadCurrentTrack(this.isPlaying);
     this.notify('stationChange', this.getActiveStation());
   }
 
-  /** Switch radio mode ('driver' | 'saloon'), persist preference, and load its first station. */
+  /** Switch radio mode ('driver' | 'saloon'), persist preference, and restore its last station. */
   setMode(mode) {
     if (this.currentMode === mode) return;
     this.currentMode = mode;
     localStorage.setItem('safar_saloon_mode', mode);
 
-    const stations = window.playlistData[mode].stations;
-    this.currentStationId = stations[0].id;
+    const nextStation = this.getInitialStation(mode);
+    this.currentStationId = nextStation.id;
     this.currentTrackIndex = 0;
     this.loadCurrentTrack(this.isPlaying);
     this.notify('stationChange', this.getActiveStation());
@@ -4477,6 +4479,13 @@ class MusicPlayer {
     const m = Math.floor(s / 60);
     const remS = s % 60;
     return `${m}:${remS < 10 ? '0' : ''}${remS}`;
+  }
+
+  /** Resolve the persisted station for a given mode, falling back to its first station. */
+  getInitialStation(mode) {
+    const stations = window.playlistData[mode].stations;
+    const savedId = localStorage.getItem(`safar_saloon_station_${mode}`);
+    return stations.find(s => s.id === savedId) || stations[0];
   }
 
   /** Return the currently selected station object for the active mode. */
@@ -8402,6 +8411,41 @@ document.addEventListener('DOMContentLoaded', () => {
    * PLAYER EVENT HOOKS
    * ============================================================ */
 
+  /** Update OS Media Session metadata and artwork for hardware keys and lock-screen widgets. */
+  function syncMediaSessionMetadata(track) {
+    if (!track || typeof navigator === 'undefined' || !('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') {
+      return;
+    }
+    const station = window.musicPlayer.getActiveStation();
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: track.title || 'Safar & Saloon Radio',
+      artist: track.artist || 'Retro Collection',
+      album: station ? `${station.name} • ${track.movie || 'Safar & Saloon'}` : (track.movie || 'Safar & Saloon'),
+      artwork: track.thumb ? [{ src: track.thumb, sizes: '480x360', type: 'image/jpeg' }] : []
+    });
+  }
+
+  // Register OS/hardware media key controls once at startup
+  if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
+    const mediaActions = {
+      play: () => window.musicPlayer.play(),
+      pause: () => window.musicPlayer.pause(),
+      previoustrack: () => window.musicPlayer.prevTrack(),
+      nexttrack: () => window.musicPlayer.nextTrack(),
+      seekto: (details) => {
+        if (details && typeof details.seekTime === 'number') {
+          window.musicPlayer.seekTo(details.seekTime);
+        }
+      }
+    };
+    Object.entries(mediaActions).forEach(([action, handler]) => {
+      try {
+        navigator.mediaSession.setActionHandler(action, handler);
+      } catch (e) {}
+    });
+    syncMediaSessionMetadata(window.musicPlayer.currentTrack);
+  }
+
   window.musicPlayer.on('trackChange', (track) => {
     if (!track) return;
     if (trackTitle) trackTitle.textContent = track.title;
@@ -8413,10 +8457,14 @@ document.addEventListener('DOMContentLoaded', () => {
       discArtwork.style.backgroundImage = `url('${track.thumb}')`;
     }
 
+    syncMediaSessionMetadata(track);
     renderPlaylistDrawer();
   });
 
   window.musicPlayer.on('stateChange', ({ state, track }) => {
+    if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) {
+      navigator.mediaSession.playbackState = state === 'playing' ? 'playing' : 'paused';
+    }
     if (state === 'playing') {
       if (playIcon) {
         playIcon.innerHTML = `

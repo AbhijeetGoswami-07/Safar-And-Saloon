@@ -47,11 +47,11 @@ class MusicPlayer {
       this.volume = parseInt(savedVol, 10);
     }
 
-    // Default station
-    const stations = window.playlistData[this.currentMode].stations;
-    this.currentStationId = stations[0].id;
+    // Restore saved station for the active mode, defaulting to the first station
+    const initialStation = this.getInitialStation(this.currentMode);
+    this.currentStationId = initialStation.id;
     this.currentTrackIndex = 0;
-    this.currentTrack = stations[0].tracks[0];
+    this.currentTrack = initialStation.tracks[0];
 
     // Load YouTube API
     this.loadYouTubeIframeAPI();
@@ -251,6 +251,7 @@ class MusicPlayer {
   /** Jump directly to a specific station and track index and start playback. */
   playSpecificTrack(stationId, trackIndex) {
     this.currentStationId = stationId;
+    localStorage.setItem(`safar_saloon_station_${this.currentMode}`, stationId);
     this.currentTrackIndex = trackIndex;
     this.loadCurrentTrack(true);
     this.notify('stationChange', this.getActiveStation());
@@ -260,19 +261,20 @@ class MusicPlayer {
   setStation(stationId) {
     if (this.currentStationId === stationId) return;
     this.currentStationId = stationId;
+    localStorage.setItem(`safar_saloon_station_${this.currentMode}`, stationId);
     this.currentTrackIndex = 0;
     this.loadCurrentTrack(this.isPlaying);
     this.notify('stationChange', this.getActiveStation());
   }
 
-  /** Switch radio mode ('driver' | 'saloon'), persist preference, and load its first station. */
+  /** Switch radio mode ('driver' | 'saloon'), persist preference, and restore its last station. */
   setMode(mode) {
     if (this.currentMode === mode) return;
     this.currentMode = mode;
     localStorage.setItem('safar_saloon_mode', mode);
 
-    const stations = window.playlistData[mode].stations;
-    this.currentStationId = stations[0].id;
+    const nextStation = this.getInitialStation(mode);
+    this.currentStationId = nextStation.id;
     this.currentTrackIndex = 0;
     this.loadCurrentTrack(this.isPlaying);
     this.notify('stationChange', this.getActiveStation());
@@ -503,6 +505,13 @@ class MusicPlayer {
     const m = Math.floor(s / 60);
     const remS = s % 60;
     return `${m}:${remS < 10 ? '0' : ''}${remS}`;
+  }
+
+  /** Resolve the persisted station for a given mode, falling back to its first station. */
+  getInitialStation(mode) {
+    const stations = window.playlistData[mode].stations;
+    const savedId = localStorage.getItem(`safar_saloon_station_${mode}`);
+    return stations.find(s => s.id === savedId) || stations[0];
   }
 
   /** Return the currently selected station object for the active mode. */
