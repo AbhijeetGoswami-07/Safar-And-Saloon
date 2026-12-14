@@ -128,4 +128,22 @@ describe('HTTP Server Suite (server.js)', () => {
     const res = await makeRequest('GET', '/../../../../etc/passwd');
     assert.equal(res.statusCode, 403);
   });
+
+  test('GET audio file with RFC 7233 suffix byte-range returns final bytes', async () => {
+    const res = await makeRequest('GET', '/sounds/highway_air_horn_1.mp3', {
+      'Range': 'bytes=-512'
+    });
+    assert.equal(res.statusCode, 206);
+    assert.equal(res.headers['content-length'], '512');
+    assert.equal(res.rawBody.length, 512);
+    assert.equal(res.headers['x-content-type-options'], 'nosniff');
+  });
+
+  test('Responses include X-Content-Type-Options: nosniff security header', async () => {
+    const htmlRes = await makeRequest('GET', '/');
+    assert.equal(htmlRes.headers['x-content-type-options'], 'nosniff');
+
+    const healthRes = await makeRequest('GET', '/api/health');
+    assert.equal(healthRes.headers['x-content-type-options'], 'nosniff');
+  });
 });

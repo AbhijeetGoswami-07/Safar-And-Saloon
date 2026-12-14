@@ -31,6 +31,46 @@ const MIME_TYPES = {
   '.wav': 'audio/wav'
 };
 
+/**
+ * Parse a single HTTP `Range: bytes=...` header according to RFC 7233.
+ * Supports `bytes=start-end`, open-ended `bytes=start-`, and suffix `bytes=-length`.
+ * @param {string} rangeHeader Raw Range header value.
+ * @param {number} totalSize Total asset byte length.
+ * @returns {{ start: number, end: number } | null} Validated inclusive byte bounds or null.
+ */
+function parseByteRange(rangeHeader, totalSize) {
+  if (!rangeHeader || !rangeHeader.startsWith('bytes=') || totalSize <= 0) return null;
+  const spec = rangeHeader.slice(6).trim();
+  if (!spec || spec.includes(',')) return null;
+
+  const dashIdx = spec.indexOf('-');
+  if (dashIdx === -1) return null;
+
+  const startStr = spec.slice(0, dashIdx).trim();
+  const endStr = spec.slice(dashIdx + 1).trim();
+
+  // Suffix-byte-range-spec: bytes=-<suffix-length>
+  if (startStr === '') {
+    if (!/^\d+$/.test(endStr)) return null;
+    const suffixLen = parseInt(endStr, 10);
+    if (suffixLen <= 0) return null;
+    return {
+      start: Math.max(0, totalSize - suffixLen),
+      end: totalSize - 1
+    };
+  }
+
+  if (!/^\d+$/.test(startStr)) return null;
+  const start = parseInt(startStr, 10);
+  const end = endStr === '' ? totalSize - 1 : (/^\d+$/.test(endStr) ? parseInt(endStr, 10) : NaN);
+
+  if (isNaN(start) || isNaN(end) || start < 0 || start >= totalSize || end >= totalSize || start > end) {
+    return null;
+  }
+
+  return { start, end };
+}
+
 const server = http.createServer((req, res) => {
   // Method validation
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -60,7 +100,8 @@ const server = http.createServer((req, res) => {
       'Content-Type': 'application/json',
       'Content-Length': Buffer.byteLength(payload),
       'Access-Control-Allow-Origin': '*',
-      'Cache-Control': 'no-cache, no-store, must-revalidate'
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'X-Content-Type-Options': 'nosniff'
     });
 
     if (req.method === 'HEAD') {
@@ -71,8 +112,8 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Prevent directory traversal
-  if (req.url.includes('..') || req.url.includes('%2e') || req.url.includes('%2E')) {
+  // Prevent directory traversal and null-byte injection
+  if (req.url.includes('..') || req.url.includes('%2e') || req.url.includes('%2E') || req.url.includes('%00') || req.url.includes('\0')) {
     const forbiddenPayload = '403 Forbidden';
     res.writeHead(403, {
       'Content-Type': 'text/plain; charset=utf-8',
@@ -122,19 +163,19 @@ const server = http.createServer((req, res) => {
 
     // Handle HTTP Range Requests (RFC 7233) for Audio/Video seeking
     if (rangeHeader && rangeHeader.startsWith('bytes=')) {
-      const parts = rangeHeader.replace(/bytes=/, '').split('-');
-      const start = parseInt(parts[0], 10);
-      const end = parts[1] ? parseInt(parts[1], 10) : totalSize - 1;
+      const range = parseByteRange(rangeHeader, totalSize);
 
-      if (isNaN(start) || isNaN(end) || start >= totalSize || end >= totalSize || start > end) {
+      if (!range) {
         res.writeHead(416, {
           'Content-Range': `bytes */${totalSize}`,
-          'Content-Type': 'text/plain; charset=utf-8'
+          'Content-Type': 'text/plain; charset=utf-8',
+          'X-Content-Type-Options': 'nosniff'
         });
         res.end('416 Range Not Satisfiable');
         return;
       }
 
+      const { start, end } = range;
       const chunkSize = end - start + 1;
       res.writeHead(206, {
         'Content-Range': `bytes ${start}-${end}/${totalSize}`,
@@ -142,7 +183,8 @@ const server = http.createServer((req, res) => {
         'Content-Length': chunkSize,
         'Content-Type': contentType,
         'Access-Control-Allow-Origin': '*',
-        'Cache-Control': 'no-cache, no-store, must-revalidate'
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'X-Content-Type-Options': 'nosniff'
       });
 
       if (req.method === 'HEAD') {
@@ -172,7 +214,8 @@ const server = http.createServer((req, res) => {
       'Access-Control-Allow-Origin': '*',
       'Cache-Control': 'no-cache, no-store, must-revalidate',
       'Pragma': 'no-cache',
-      'Expires': '0'
+      'Expires': '0',
+      'X-Content-Type-Options': 'nosniff'
     });
 
     if (req.method === 'HEAD') {
